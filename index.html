@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>중학교 좌석 배치표 시뮬레이터</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl p-6 md:p-8">
+        <header class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">🏫 교실 좌석 배치 시뮬레이터</h1>
+            <p class="text-gray-600 mt-2">기술 수업의 공정한 환경을 위해 좌석을 효율적으로 배치하세요.</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">행(Row)</label>
+                        <input type="number" id="rows" value="5" class="mt-1 w-full p-2 border rounded-lg" min="1" max="10">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">열(Col)</label>
+                        <input type="number" id="cols" value="4" class="mt-1 w-full p-2 border rounded-lg" min="1" max="10">
+                    </div>
+                </div>
+
+                <div class="border-t pt-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">학생 명단 관리</label>
+                    <div class="flex gap-2 mb-2">
+                        <input type="text" id="studentName" placeholder="학생 이름" class="flex-1 p-2 border rounded-lg">
+                        <select id="studentGender" class="p-2 border rounded-lg">
+                            <option value="boy">남</option>
+                            <option value="girl">여</option>
+                        </select>
+                        <button onclick="addStudent()" class="bg-green-600 text-white px-4 py-2 rounded-lg">+</button>
+                    </div>
+                    <div id="studentList" class="max-h-32 overflow-y-auto border rounded-lg p-2 text-sm bg-gray-50 space-y-1">
+                        <!-- 명단이 여기에 표시됨 -->
+                    </div>
+                </div>
+
+                <button onclick="generateSeats()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-lg transition duration-200">
+                    좌석 배치 생성/섞기
+                </button>
+            </div>
+
+            <div class="bg-indigo-50 p-6 rounded-2xl border border-indigo-100">
+                <h3 class="font-semibold text-indigo-800 mb-2">사용 방법</h3>
+                <ul class="text-sm text-indigo-700 space-y-2 list-disc list-inside">
+                    <li>행과 열의 개수를 설정하세요.</li>
+                    <li>학생 이름을 입력하고 성별을 선택해 명단에 추가하세요.</li>
+                    <li>'생성/섞기' 버튼을 누르면 랜덤으로 배치됩니다.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="seatGrid" class="grid gap-2 mt-4 transition-all duration-500">
+            <!-- Grid will be injected here -->
+        </div>
+    </div>
+
+    <script>
+        let studentsData = [];
+
+        function addStudent() {
+            const nameInput = document.getElementById('studentName');
+            const genderInput = document.getElementById('studentGender');
+            if (!nameInput.value.trim()) return;
+
+            studentsData.push({ name: nameInput.value, gender: genderInput.value });
+            nameInput.value = '';
+            renderStudentList();
+        }
+
+        function removeStudent(index) {
+            studentsData.splice(index, 1);
+            renderStudentList();
+        }
+
+        function renderStudentList() {
+            const list = document.getElementById('studentList');
+            list.innerHTML = '';
+            studentsData.forEach((s, idx) => {
+                const div = document.createElement('div');
+                div.className = "flex justify-between items-center bg-white p-1 rounded border";
+                div.innerHTML = `${s.name} (${s.gender === 'boy' ? '남' : '여'}) 
+                    <button onclick="removeStudent(${idx})" class="text-red-500 font-bold px-2">×</button>`;
+                list.appendChild(div);
+            });
+        }
+
+        function generateSeats() {
+            const rows = parseInt(document.getElementById('rows').value);
+            const cols = parseInt(document.getElementById('cols').value);
+            const totalSeats = rows * cols;
+
+            if (studentsData.length > totalSeats) {
+                alert("학생 수가 좌석 수보다 많습니다. 행/열을 늘려주세요.");
+                return;
+            }
+
+            let students = [...studentsData];
+            for(let i=0; i < (totalSeats - studentsData.length); i++) students.push({ name: '빈 좌석', gender: 'empty' });
+
+            // Fisher-Yates Shuffle
+            for (let i = students.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [students[i], students[j]] = [students[j], students[i]];
+            }
+
+            renderGrid(rows, cols, students);
+        }
+
+        function renderGrid(rows, cols, students) {
+            const gridContainer = document.getElementById('seatGrid');
+            gridContainer.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+            gridContainer.innerHTML = '';
+
+            students.forEach((s) => {
+                const seat = document.createElement('div');
+                seat.className = `p-2 rounded-lg text-center h-20 flex flex-col items-center justify-center transition-all animate-in fade-in zoom-in duration-500 `;
+                
+                if (s.gender === 'boy') {
+                    seat.classList.add('bg-blue-100', 'text-blue-700', 'border-2', 'border-blue-200');
+                } else if (s.gender === 'girl') {
+                    seat.classList.add('bg-pink-100', 'text-pink-700', 'border-2', 'border-pink-200');
+                } else {
+                    seat.classList.add('bg-gray-100', 'text-gray-400', 'border-2', 'border-dashed', 'border-gray-200');
+                }
+                seat.innerHTML = `<span class="font-bold text-xs">${s.name}</span>`;
+                gridContainer.appendChild(seat);
+            });
+        }
+    </script>
+</body>
+</html>
